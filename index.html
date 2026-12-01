@@ -1,1 +1,168 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Bicycle Wheel</title>
+
+<style>
+    body {
+        background: #222;
+        color: white;
+        font-family: Arial, sans-serif;
+        text-align: center;
+        margin: 20px;
+    }
+
+    svg {
+        display: block;
+        width: min(90vw, 500px);
+        margin: 20px auto;
+        background: black;
+    }
+
+    input, button {
+        font-size: 18px;
+        padding: 8px;
+        margin: 5px;
+    }
+</style>
+</head>
+
+<body>
+
+<h2>My Bicycle Wheel</h2>
+
+<label>Number of spokes:</label>
+<input id="spokes" type="number" min="3" max="60" value="12">
+<button onclick="drawWheel(Number(document.getElementById('spokes').value))">
+Draw wheel
+</button>
+
+<svg id="wheel" viewBox="0 0 400 400"></svg>
+
+<script>
+function drawWheel(NUM_SPOKES) {
+
+    NUM_SPOKES = Math.max(3, Math.min(60, Math.floor(NUM_SPOKES)));
+
+    const SIZE = 400;
+    const CX = 200, CY = 200;
+    const RIM = 152;
+    const HUB = 38.75;
+    const LABEL_RADIUS = 96;
+    const GREY = "#AAAAAA";
+    const NS = "http://www.w3.org/2000/svg";
+
+    const svg = document.getElementById("wheel");
+    svg.innerHTML = "";
+
+    function add(tag, attrs) {
+        const el = document.createElementNS(NS, tag);
+        for (const [key, value] of Object.entries(attrs))
+            el.setAttribute(key, value);
+        svg.appendChild(el);
+        return el;
+    }
+
+    function point(r, angle) {
+        return {
+            x: CX + r * Math.cos(angle),
+            y: CY + r * Math.sin(angle)
+        };
+    }
+
+    function writeText(x, y, text, colour, delay) {
+        setTimeout(() => {
+            const label = add("text", {
+                x, y,
+                fill: colour,
+                "font-size": 19,
+                "font-weight": "bold",
+                "text-anchor": "middle"
+            });
+            label.textContent = text;
+        }, delay);
+    }
+
+    // Grey C1 segments
+    for (let i = 0; i < NUM_SPOKES; i++) {
+        if (i % 3 !== 0) continue;
+
+        const a1 = -Math.PI / 2 + i * 2 * Math.PI / NUM_SPOKES;
+        const a2 = -Math.PI / 2 + (i + 1) * 2 * Math.PI / NUM_SPOKES;
+
+        const p1 = point(RIM, a1);
+        const p2 = point(RIM, a2);
+        const h1 = point(HUB, a1);
+        const h2 = point(HUB, a2);
+
+        add("path", {
+            d: `M ${p1.x} ${p1.y}
+                A ${RIM} ${RIM} 0 0 1 ${p2.x} ${p2.y}
+                L ${h2.x} ${h2.y}
+                A ${HUB} ${HUB} 0 0 0 ${h1.x} ${h1.y} Z`,
+            fill: "#777777"
+        });
+    }
+
+    // Spokes
+    for (let i = 0; i < NUM_SPOKES; i++) {
+        const angle = -Math.PI / 2 + i * 2 * Math.PI / NUM_SPOKES;
+        const p1 = point(HUB, angle);
+        const p2 = point(RIM, angle);
+
+        add("line", {
+            x1: p1.x, y1: p1.y,
+            x2: p2.x, y2: p2.y,
+            stroke: GREY,
+            "stroke-width": 8
+        });
+    }
+
+    // Rim
+    add("circle", {
+        cx: CX, cy: CY, r: RIM,
+        fill: "none",
+        stroke: GREY,
+        "stroke-width": 8
+    });
+
+    // Hub
+    add("circle", {
+        cx: CX, cy: CY, r: HUB,
+        fill: "black",
+        stroke: GREY,
+        "stroke-width": 8
+    });
+
+    // C0 immediately
+    writeText(CX, CY + 7, "C0", "yellow", 0);
+
+    // Segment labels, 3 seconds apart
+    const colours = ["#168BFF", "#FF3030", "#00DD55"];
+
+    for (let i = 0; i < NUM_SPOKES; i++) {
+        const angle = -Math.PI / 2 +
+            (i + 0.5) * 2 * Math.PI / NUM_SPOKES;
+
+        const p = point(LABEL_RADIUS, angle);
+
+        writeText(
+            p.x,
+            p.y + 7,
+            "C" + (i % 3 + 1),
+            colours[i % 3],
+            (i + 1) * 3000
+        );
+    }
+}
+
+// Initial wheel
+drawWheel(12);
+</script>
+
+</body>
+</html>
